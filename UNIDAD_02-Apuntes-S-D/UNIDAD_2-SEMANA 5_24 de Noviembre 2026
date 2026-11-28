@@ -1,4 +1,9 @@
 Señales y Pantallas lcd en ESP32
+Semana 5 
+Fecha:24-11-2026
+Clase Invertida exposición 
+Tema: Introducción al procesamiento digital de señales y Manejo de pantallas LCD
+
 
 Introducción al procesamiento digital de señales
 El procesamiento digital de señales (DSP) consiste en convertir señales del mundo físico en datos numéricos que un microcontrolador puede interpretar y procesar. En el ESP32, este procedimiento permite recibir información de sensores, realizar cálculos y mostrar resultados en dispositivos como pantallas LCD.
@@ -49,3 +54,231 @@ fs > 2 × fmax
 Aliasing
 Es un error que aparece cuando una señal se muestrea a una frecuencia demasiado baja. Esto provoca que el sistema interprete incorrectamente la frecuencia o el comportamiento de la señal original.
 Punto clave: una frecuencia de muestreo adecuada permite obtener mediciones más confiables.
+
+Cuantización y resolución del ADC
+La cuantización consiste en aproximar cada muestra al nivel digital más cercano. Durante este proceso se pierde una pequeña cantidad de información, conocida como error de cuantización.
+
+Resolución del ESP32
+El ADC del ESP32 trabaja con una resolución de 12 bits.
+
+Esto significa que puede representar:
+2^12 = 4096 valores
+Los valores digitales van desde 0 hasta 4095.
+
+Comparación:
+3 bits: 8 valores.
+10 bits: 1024 valores.
+12 bits: 4096 valores.
+
+LSB
+Es el tamaño del escalón más pequeño que puede representar el conversor analógico-digital.
+
+Fórmula:
+
+LSB = Fondo de escala / 2^N
+
+Cuantos más bits tenga el ADC, menor será el tamaño de cada escalón y mayor será el detalle de la medición.
+
+Resolución y exactitud
+Resolución: indica qué tan pequeños son los cambios que puede representar el sistema.
+Exactitud: indica qué tan cerca está una medición del valor real.
+
+Una mayor resolución no garantiza que una medición sea exacta, ya que pueden existir errores y ruido.
+
+ADC del ESP32
+
+El ESP32 dispone de dos conversores analógico-digitales: ADC1 y ADC2.
+
+ADC1
+Utiliza los GPIO del 32 al 39.
+Dispone de 8 canales.
+Puede funcionar mientras el Wi-Fi está encendido.
+Es recomendable para lecturas analógicas.
+
+ADC2
+Dispone de varios canales analógicos.
+Comparte recursos con el sistema Wi-Fi.
+Su utilización puede presentar limitaciones cuando el Wi-Fi está activo.
+Para trabajar con el sensor LM35 se puede utilizar el GPIO34, que pertenece al ADC1 y funciona únicamente como entrada.
+
+Atenuación del ADC
+La atenuación permite ampliar el rango de voltaje que puede medir el conversor.
+Tipos de atenuación:
+
+ADC_0db: permite medir aproximadamente de 100 a 950 mV.
+ADC_2_5db: permite medir aproximadamente de 100 a 1250 mV.
+ADC_6db: permite medir aproximadamente de 150 a 1750 mV.
+ADC_11db: permite medir aproximadamente de 150 a 3100 mV.
+
+La elección depende del voltaje máximo que entrega el sensor.
+
+Lectura y calibración
+El ESP32 permite obtener mediciones mediante dos funciones:
+analogRead(pin): devuelve un número digital entre 0 y 4095.
+analogReadMilliVolts(pin): devuelve el voltaje medido en milivoltios utilizando la calibración disponible del dispositivo.
+La segunda función facilita la conversión de las lecturas a unidades físicas.
+
+Sensor de temperatura LM35
+El LM35 es un sensor analógico que permite medir la temperatura y convertirla en una señal de voltaje proporcional.
+
+Características principales
+Entrega una salida analógica.
+Produce aproximadamente 10 mV por cada grado Celsius.
+Su salida aumenta cuando aumenta la temperatura.
+
+Tiene una exactitud aproximada de 0,5 °C a 25 °C.
+
+Conversión de voltaje a temperatura
+
+El LM35 utiliza la siguiente relación:
+
+V = 10 mV × T
+
+Para calcular la temperatura:
+T = Voltaje en mV / 10
+
+Ejemplo:
+Si el sensor entrega 213 mV:
+T = 213 / 10
+
+T = 21,3 °C
+
+Conexión del LM35 al ESP32
+Las conexiones indicadas en el material son:
+Alimentación (+Vs): VIN (5 V).
+Salida (Vout): GPIO34.
+Tierra (GND): GND.
+Es importante respetar la posición de los terminales del sensor para evitar conexiones incorrectas.
+
+Configuración recomendada
+Para medir temperaturas ambientales, el material recomienda utilizar una atenuación de 0 dB, debido a que ofrece un rango adecuado para las mediciones habituales de temperatura.
+
+Procesamiento de las señales del sensor
+Después de obtener una lectura analógica, el ESP32 puede realizar diferentes operaciones para mejorar la información.
+
+Escalamiento
+Consiste en transformar los valores obtenidos por el ADC en unidades físicas, como grados Celsius.
+Ejemplo:
+
+213 mV / 10 = 21,3 °C
+
+Es recomendable utilizar variables de tipo float para conservar los valores decimales.
+
+Ruido en las señales
+El ruido son pequeñas variaciones que aparecen en las mediciones aunque la temperatura real permanezca constante.
+Puede producir lecturas inestables y afectar las decisiones del sistema.
+
+Métodos para reducirlo:
+Hardware: utilizar un condensador cerámico de 100 nF entre la alimentación y GND, cerca del sensor.
+Software: tomar varias muestras y calcular su promedio.
+
+Media móvil
+Es un método de filtrado que calcula el promedio de varias mediciones consecutivas para obtener una lectura más estable.
+
+Fórmula:
+Promedio = Suma de las muestras / Número de muestras
+
+Ejemplo:
+Si se toman 10 muestras, el ESP32 calcula el promedio de esos valores para reducir las variaciones producidas por el ruido.
+
+Búfer circular
+Es una estructura que almacena un conjunto limitado de muestras. Cuando llega una nueva lectura, reemplaza la más antigua.
+Permite mantener un promedio actualizado sin tener que almacenar todas las mediciones anteriores.
+
+Histéresis
+Es una técnica que utiliza dos valores de referencia para evitar cambios constantes en las salidas del sistema.
+
+Ejemplo:
+
+Encender el LED cuando la temperatura alcance 28 °C.
+Apagar el LED cuando la temperatura descienda a 26 °C.
+
+Esto evita que el dispositivo cambie de estado continuamente por pequeñas variaciones de temperatura.
+
+Pantallas LCD con ESP32
+Una pantalla LCD (Liquid Crystal Display) es un dispositivo de salida que permite mostrar información mediante caracteres, números y otros elementos visuales.
+En los sistemas embebidos, las pantallas LCD se utilizan para visualizar los datos obtenidos por los sensores y facilitar la interacción con el usuario.
+
+Función de una pantalla LCD
+Su función principal es presentar información procesada por el microcontrolador.
+
+En un sistema de monitoreo de temperatura puede mostrar:
+Temperatura actual en grados Celsius.
+Valores obtenidos del sensor.
+Estado del sistema.
+Alertas de temperatura.
+Mensajes de funcionamiento.
+
+Tipos de pantallas LCD
+LCD 16x2:
+Dispone de 2 filas y 16 columnas. Permite mostrar hasta 16 caracteres por fila.
+LCD 20x4:
+Dispone de 4 filas y 20 columnas. Permite presentar más información simultáneamente.
+LCD con módulo I2C:
+Incorpora un adaptador que facilita la comunicación con el microcontrolador y reduce la cantidad de conexiones necesarias.
+
+Comunicación I2C
+I2C es un protocolo de comunicación que permite conectar varios dispositivos utilizando principalmente dos líneas:
+SDA: línea encargada de transmitir los datos.
+SCL: línea que proporciona la señal de reloj para sincronizar la comunicación.
+En el ESP32, los pines SDA y SCL pueden configurarse mediante el programa.
+Conexión de una LCD I2C al ESP32
+Una conexión habitual utiliza:
+VCC: alimentación del módulo.
+GND: tierra.
+SDA: GPIO21.
+SCL: GPIO22.
+La alimentación y los niveles lógicos deben ser compatibles con el módulo y el ESP32.
+
+Funcionamiento de la pantalla LCD
+El funcionamiento general consiste en:
+Inicializar la pantalla desde el programa.
+Configurar la comunicación con el módulo.
+Limpiar la información anterior si es necesario.
+Posicionar el cursor en la fila y columna deseadas.
+Enviar los datos que se desean mostrar.
+Actualizar la información cuando existan nuevas mediciones.
+
+Ejemplo de visualización
+
+TEMP: 25.6 C
+ESTADO: NORMAL
+
+TEMP: 30.2 C
+ESTADO: ALERTA
+
+La pantalla permite conocer el estado del sistema sin necesidad de conectar el ESP32 a una computadora.
+
+Integración del LM35, ESP32 y LCD
+La integración de estos componentes permite construir un sistema de monitoreo de temperatura en tiempo real.
+
+Proceso de funcionamiento
+El sensor LM35 detecta la temperatura del ambiente.
+El sensor genera un voltaje proporcional a la temperatura.
+El ESP32 recibe la señal mediante el GPIO34.
+El ADC convierte el voltaje analógico en un valor digital.
+El programa obtiene el voltaje en milivoltios.
+Se realiza la conversión a grados Celsius.
+Se aplica un filtro para estabilizar las mediciones.
+Se verifica si la temperatura supera los límites establecidos.
+La pantalla LCD muestra la temperatura y el estado del sistema.
+
+
+Puntos clave como resumen.
+-Una señal analógica puede tomar diferentes valores de forma continua.
+-Una señal digital representa información mediante valores numéricos.
+-El ADC convierte señales analógicas en datos digitales.
+-El ESP32 utiliza un ADC de 12 bits y puede representar 4096 valores.
+-El GPIO34 pertenece al ADC1 y funciona como entrada.
+-El muestreo determina cada cuánto tiempo se obtiene una medición.
+-La cuantización aproxima las muestras a valores digitales.
+-El LM35 genera aproximadamente 10 mV por cada grado Celsius.
+-La función analogReadMilliVolts() permite obtener lecturas en milivoltios.
+-La media móvil ayuda a reducir el ruido de las mediciones.
+-La histéresis evita cambios constantes en las salidas.
+-La pantalla LCD permite visualizar los datos procesados por el ESP32.
+-La comunicación I2C permite conectar una pantalla utilizando las líneas SDA y SCL.
+
+DECLARACIÓN DE USO DE INTELIGENCIA ARTIFICIAL
+Yo, Darwin Correa, declaro que para la elaboración de estos apuntes utilicé DeepSeek como herramienta de inteligencia artificial y la aplicación Notta para realizar la conversión de voz a texto a partir del material de clase. Posteriormente, utilicé la IA como apoyo para corregir errores de transcripción, mejorar la redacción, organizar y mejorar los conceptos y explicaciones, aclarar definiciones y complementar la información con aspectos importantes que hacían falta. Finalmente, revisé el contenido para obtener unos apuntes más completos.
+
