@@ -4,8 +4,7 @@ Fecha:25 de Noviembre del 2026
 Tema:  Cómo el ESP32 muestra información sin computadora
 
 Una pantalla LCD 16x2 
-Noa permite mostrar información sin necesidad de mantener una computadora conectada. Está formada por 16 columnas y 2 filas, por lo que dispone de 32 casillas para mostrar letras, números y símbolos.
-
+Nos permite mostrar información sin necesidad de mantener una computadora conectada. Está formada por 16 columnas y 2 filas, por lo que dispone de 32 casillas para mostrar letras, números y símbolos.
 Cada casilla está formada por una matriz de 5 columnas por 8 filas de puntos. Al encender diferentes puntos se forman los caracteres que aparecen en la pantalla.
 
 Controlador HD44780
