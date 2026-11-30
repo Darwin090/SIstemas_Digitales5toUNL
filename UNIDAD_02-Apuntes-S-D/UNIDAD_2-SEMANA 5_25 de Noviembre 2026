@@ -1,1 +1,130 @@
+Funcionamiento de la pantalla LCD 16x2
+Semana 5
+Fecha:25 de Noviembre del 2026
+Tema:  Cómo el ESP32 muestra información sin computadora
 
+Una pantalla LCD 16x2 
+Noa permite mostrar información sin necesidad de mantener una computadora conectada. Está formada por 16 columnas y 2 filas, por lo que dispone de 32 casillas para mostrar letras, números y símbolos.
+
+Cada casilla está formada por una matriz de 5 columnas por 8 filas de puntos. Al encender diferentes puntos se forman los caracteres que aparecen en la pantalla.
+
+Controlador HD44780
+Es el encargado de controlar la pantalla y dibujar los caracteres. El ESP32 solamente envía las instrucciones o los códigos de las letras, mientras que el HD44780 se encarga de encender los puntos correspondientes.
+
+Código ASCII
+La pantalla recibe códigos numéricos para identificar los caracteres que debe mostrar. Algunos ejemplos son:
+- A = 65
+- B = 66
+- a = 97
+- 0 = 48
+- Espacio = 32
+Es importante diferenciar el carácter '5' de su valor numérico, ya que el carácter tiene el código ASCII 53.
+
+Memorias del HD44780
+El controlador utiliza tres memorias principales:
+- CGROM: contiene las formas de los caracteres que vienen grabados de fábrica.
+- DDRAM: almacena los códigos de los caracteres que se muestran en las casillas.
+- CGRAM: permite crear hasta 8 caracteres personalizados, identificados del 0 al 7.
+
+Ubicación de los caracteres
+Las posiciones se identifican mediante columna y fila. La numeración comienza desde cero: las columnas van de 0 a 15 y las filas de 0 a 1. Por ejemplo, la posición (0,0) corresponde a la primera casilla de arriba y (15,1) a la última casilla de abajo.
+Conexión directa de la LCD
+La conexión directa utiliza los 16 pines de la pantalla para comunicarse con el ESP32. Estos pines se dividen según su función:
+- Alimentación: VSS y VDD, utilizados para GND y 5 V.
+- Contraste: V0, permite ajustar qué tan visibles u oscuros se observan los caracteres.
+- Control: RS, R/W y E, permiten seleccionar instrucciones, lectura o escritura.
+- Datos: D0 hasta D7, transportan los códigos de caracteres y comandos.
+- Luz de fondo: A y K, corresponden a los terminales positivo y negativo del LED de iluminación.
+
+Señales de control
+RS permite seleccionar qué tipo de información se enviará al controlador. Cuando RS está en 0 se envía un comando, como borrar la pantalla o mover el cursor. Cuando está en 1 se envía un carácter para mostrarlo.
+El pin R/W permite seleccionar entre lectura y escritura. En la conexión utilizada en clase se conecta a GND, porque solamente se necesita escribir información.
+El pin E (Enable) funciona como una señal de confirmación. Primero se selecciona el tipo de información, después se colocan los datos y finalmente se genera un pulso para que el controlador los lea.
+
+Modo de comunicación de 4 bits
+En este modo, cada byte se envía en dos partes de 4 bits. Primero se envía la mitad superior y después la inferior, utilizando los pines D4 hasta D7. Esto permite ahorrar cuatro pines GPIO del ESP32.
+La conexión directa necesita 6 pines GPIO: RS, E y D4 hasta D7. También requiere un potenciómetro externo para ajustar el contraste y aproximadamente 12 cables en la protoboard.
+Conexión mediante el módulo I2C
+El módulo I2C permite controlar la misma pantalla utilizando solamente cuatro cables: GND, VCC, SDA y SCL. Su principal ventaja es reducir las conexiones necesarias entre el ESP32 y la LCD.
+
+Módulo PCF8574
+Es un expansor de entradas y salidas que funciona como intermediario entre el ESP32 y la pantalla. Recibe instrucciones mediante I2C y controla ocho salidas que permiten manejar los pines de la LCD.
+El módulo también incorpora un pequeño potenciómetro, generalmente de color azul, que permite ajustar el contraste. Si la pantalla está encendida pero no se observa el texto, se puede girar este tornillo para mejorar su visibilidad.
+
+Comunicación I2C
+Utiliza dos líneas principales:
+- SDA: transporta los datos entre los dispositivos.
+- SCL: proporciona la señal de reloj que marca el ritmo de transmisión.
+Varios dispositivos pueden compartir estas dos líneas. Para diferenciarlos, cada uno utiliza una dirección propia.
+
+Direcciones del módulo
+Las direcciones más comunes del módulo son 0x27 y 0x3F. La dirección depende del chip utilizado:
+- 0x27: módulo con chip PCF8574T.
+- 0x3F: módulo con chip PCF8574AT.
+Cuando no se conoce la dirección, se utiliza un escáner I2C, que prueba las direcciones disponibles y muestra cuál dispositivo responde.
+
+Conexión con el ESP32
+El módulo se conecta mediante cuatro cables:
+- GND: GND del ESP32.
+- VCC: VIN de 5 V.
+- SDA: GPIO21.
+- SCL: GPIO22.
+
+
+Compatibilidad de voltajes
+El ESP32 trabaja con señales de 3,3 V, mientras que el módulo LCD puede alimentarse con 5 V. Según lo explicado en clase, la LCD reconoce un nivel lógico alto desde 2,2 V, por lo que una señal de 3,3 V puede ser reconocida.
+En el módulo I2C, las resistencias pull-up están conectadas a 5 V. La clase señala que la corriente que entra al ESP32 es muy pequeña, aproximadamente 0,2 mA. La solución ideal es utilizar un conversor de nivel lógico entre 3,3 V y 5 V.
+
+Comparación de conexiones
+La conexión directa utiliza 6 pines GPIO, aproximadamente 12 cables y un potenciómetro externo. El módulo I2C utiliza solamente 2 pines GPIO para comunicación y 4 cables en total, además de permitir ajustar el contraste desde su propio tornillo.
+La conexión directa es más rápida, mientras que la velocidad del módulo I2C es suficiente para mostrar textos. Ambas opciones pueden utilizarse en Wokwi.
+Programación de la pantalla LCD
+Para facilitar el control de la pantalla se utiliza la librería LiquidCrystal I2C, que se instala desde el administrador de librerías de Arduino IDE. Esta librería realiza internamente las operaciones de control, por lo que no es necesario manejar manualmente las señales RS, E y el envío de datos en dos partes.
+
+Funciones  de la librería
+- LiquidCrystal_I2C: configura la pantalla indicando su dirección, número de columnas y filas.
+- init(): inicializa la pantalla y prepara el controlador.
+- backlight(): enciende la iluminación de fondo.
+- noBacklight(): apaga la iluminación.
+- setCursor(): establece la posición donde comenzará a escribirse el texto.
+- print(): muestra letras, números y otros valores.
+- clear(): borra todo el contenido de la pantalla, aunque su ejecución es relativamente lenta, aproximadamente 2 ms.
+
+Organización y actualización de la información
+Antes de programar es importante planificar qué información aparecerá en cada fila y columna. Esto permite distribuir correctamente los textos y evitar que los valores se mezclen.
+
+Por ejemplo, se puede organizar la pantalla para mostrar la temperatura en la primera fila y el estado de una alarma en la segunda. Los textos que no cambian se escriben una sola vez, mientras que los valores variables se actualizan durante la ejecución del programa.
+
+Evitar parpadeos y restos de caracteres
+Utilizar la función clear() en cada actualización puede provocar parpadeos, porque la pantalla queda momentáneamente en blanco antes de mostrar nuevamente la información.
+
+También pueden aparecer restos de caracteres cuando se reemplaza un valor largo por uno más corto. Por ejemplo, si antes se mostraba 25.10 y después 9.5, pueden quedar caracteres anteriores y visualizarse algo parecido a 9.510.
+Para evitar estos problemas se recomienda sobrescribir únicamente la parte variable, regresar a la posición correspondiente y completar los espacios sobrantes. De esta manera se mantiene limpia la pantalla sin borrar todo su contenido.
+Caracteres personalizados
+La pantalla permite crear símbolos que no están disponibles entre los caracteres normales. Para ello utiliza la memoria CGRAM, que admite hasta 8 caracteres personalizados.
+
+
+Cada carácter se construye mediante una matriz de 5 columnas por 8 filas. Cada fila se representa mediante un número de 5 bits que determina qué puntos deben encenderse.
+Para crear estos símbolos se utilizan las funciones createChar y write. Un ejemplo de aplicación es diseñar el símbolo de grados (°) para mostrar temperaturas de una forma más clara.
+Sostenibilidad y consumo de energía
+La luz de fondo de la pantalla es uno de los elementos que más energía consume, porque utiliza un LED que permanece encendido mientras está activado.
+
+
+Puntos clave de la clase como resumen.
+- La LCD 16x2 dispone de 32 casillas distribuidas en 16 columnas y 2 filas.
+- El controlador HD44780 se encarga de representar los caracteres.
+- El código ASCII permite identificar las letras, números y símbolos.
+- La conexión directa necesita más pines y cables que la conexión I2C.
+- El módulo PCF8574 facilita la comunicación entre el ESP32 y la pantalla.
+- Las direcciones I2C más comunes son 0x27 y 0x3F.
+- La librería LiquidCrystal I2C simplifica la programación.
+- Es recomendable actualizar solamente los valores variables para evitar parpadeos y restos de caracteres.
+- La memoria CGRAM permite crear hasta 8 caracteres personalizados.
+- Apagar la luz de fondo cuando no se necesita ayuda a reducir el consumo de energía.
+
+
+DECLARACIÓN DE USO DE INTELIGENCIA ARTIFICIAL
+Yo, Darwin Correa, declaro que para la elaboración de estos apuntes utilicé DeepSeek como herramienta de inteligencia artificial y la aplicación Notta 
+para realizar la conversión de voz a texto a partir del material de clase. Posteriormente, utilicé la IA como apoyo para corregir errores de transcripción
+mejorar la redacción, organizar y mejorar los conceptos y explicaciones, aclarar definiciones
+y complementar la información con aspectos importantes que hacían falta. Finalmente, revisé el contenido para obtener unos apuntes más completos.
