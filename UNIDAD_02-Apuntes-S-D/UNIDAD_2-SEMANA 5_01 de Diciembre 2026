@@ -1,0 +1,237 @@
+
+PARTE 1: CLASE INVERTIDA  RTOS Y DESARROLLO DE PROYECTOS EMBEBIDOS
+Semana 7
+Fecha:01 de Dicimebre del 2026
+Tema:RTOS y sistemas embebidos
+
+Un sistema embebido es un sistema electrónico diseñado para cumplir una función específica. Integra hardware y software para controlar dispositivos, procesar información y responder a determinados eventos.
+(Rtos tema de la semana 8 dicho)
+Un RTOS (Real-Time Operating System) es un sistema operativo de tiempo real que permite organizar y ejecutar varias tareas dentro de un sistema embebido. Su principal característica es que administra los recursos y responde a los eventos dentro de tiempos establecidos.
+
+La importancia de un RTOS está en que permite ejecutar diferentes actividades de manera organizada, dando prioridad a las tareas que necesitan una respuesta más rápida.
+
+FreeRTOS en el ESP32
+
+FreeRTOS es un sistema operativo de tiempo real utilizado en microcontroladores como el ESP32. Permite dividir un programa en diferentes tareas que pueden ejecutarse de forma independiente y compartir los recursos del microcontrolador.
+
+El ESP32 incorpora soporte para FreeRTOS, lo que facilita la ejecución de varias actividades, como leer sensores, controlar salidas y gestionar comunicaciones.
+
+Tareas (Tasks)
+
+Una tarea es una unidad de ejecución independiente que realiza una función específica dentro del programa. Cada tarea puede tener su propia prioridad, memoria y estado de ejecución.
+
+Por ejemplo, en un proyecto embebido se pueden crear tareas diferentes para leer un sensor de temperatura, actualizar una pantalla y controlar una alarma.
+
+Estados de las tareas
+
+Las tareas pueden encontrarse en diferentes estados durante su ejecución:
+
+- Running: la tarea se está ejecutando en el procesador.
+- Ready: está preparada para ejecutarse, pero espera que el procesador esté disponible.
+- Blocked: permanece detenida temporalmente mientras espera un evento o recurso.
+- Suspended: se encuentra suspendida y no puede ejecutarse hasta que sea reactivada.
+
+Planificación de tareas
+
+El planificador (Scheduler) es el encargado de organizar qué tarea debe ejecutarse y cuándo. Para tomar esta decisión considera principalmente las prioridades asignadas a cada tarea.
+
+Cuando varias tareas están preparadas para ejecutarse, el planificador selecciona la que corresponda según las reglas de planificación del sistema.
+
+Prioridades
+
+Las prioridades permiten establecer la importancia de cada tarea. Una tarea con mayor prioridad puede interrumpir la ejecución de otra con menor prioridad cuando necesita utilizar el procesador.
+
+Esto permite atender primero las actividades que requieren una respuesta más rápida.
+
+Comunicación entre tareas
+
+Las tareas pueden necesitar intercambiar información o coordinar sus actividades. Para ello, FreeRTOS dispone de diferentes mecanismos de comunicación y sincronización.
+
+Colas (Queues)
+
+Las colas permiten enviar información de una tarea a otra. Los datos se almacenan temporalmente hasta que la tarea receptora los obtiene.
+
+Son útiles para transmitir valores de sensores, mensajes o información generada por otras tareas.
+
+Semáforos (Semaphores)
+
+Los semáforos permiten coordinar tareas y controlar el acceso a determinados recursos. También pueden utilizarse para notificar que ocurrió un evento y que otra tarea debe realizar una actividad.
+
+Mutex
+
+Un mutex es un mecanismo que permite proteger un recurso compartido para evitar que varias tareas lo utilicen al mismo tiempo de manera incorrecta.
+
+Por ejemplo, si dos tareas necesitan acceder a un mismo recurso, el mutex permite que una lo utilice mientras la otra espera a que quede disponible.
+
+Desarrollo de proyectos embebidos
+
+Para desarrollar un proyecto embebido es necesario identificar el problema, definir los objetivos, seleccionar los componentes electrónicos y organizar el funcionamiento del sistema.
+
+También se debe considerar la programación, las conexiones físicas, la comunicación entre dispositivos y las pruebas de funcionamiento.
+
+Interfaces de comunicación
+
+En los proyectos embebidos se utilizan diferentes interfaces para intercambiar información entre el microcontrolador y otros dispositivos.
+
+- UART: permite la comunicación serial asíncrona mediante líneas de transmisión y recepción.
+- I2C: permite conectar varios dispositivos utilizando dos líneas principales, SDA y SCL.
+- SPI: permite una comunicación síncrona de alta velocidad mediante líneas de datos, reloj y selección del dispositivo.
+
+Estas interfaces facilitan la integración de sensores, pantallas, memorias y otros periféricos en los proyectos con microcontroladores.
+
+
+
+
+PARTE 2: CLASE DEL INGENIERO SINCHE  INTERFACES DE COMUNICACIÓN SERIAL
+
+Semana 7
+
+Tema: Interfaces de comunicación serial: UART, I2C y SPI
+
+Fundamentos de la comunicación serial
+
+Una interfaz serial permite transmitir información entre dispositivos enviando los bits uno detrás de otro. El ESP32 utiliza estas interfaces porque dispone de una cantidad limitada de pines y necesita comunicarse con diferentes periféricos.
+
+Bit, byte y niveles de voltaje
+
+Un bit es la unidad mínima de información y puede representar un 0 o un 1. Un byte está formado por 8 bits y permite representar caracteres, números y otros datos.
+
+En el ESP32, un nivel de voltaje de aproximadamente 3,3 V representa un 1 lógico y 0 V representa un 0 lógico.
+
+Por ejemplo, la letra A corresponde al valor decimal 65 y se representa mediante 8 bits.
+
+Tierra (GND) y GND común
+
+GND es el punto de referencia de 0 V desde el cual se miden los voltajes de un circuito.
+
+Cuando dos placas se comunican, deben compartir una conexión GND para tener la misma referencia eléctrica. Sin esta conexión, las señales pueden interpretarse incorrectamente.
+
+Comunicación paralela frente a serial
+
+La comunicación paralela transmite varios bits al mismo tiempo, utilizando diferentes líneas de conexión. Por ejemplo, para transmitir 8 bits se pueden utilizar 8 cables.
+
+La comunicación serial transmite un bit detrás de otro mediante una o varias líneas. Su ventaja es que necesita menos conexiones y permite aprovechar mejor los pines disponibles del ESP32.
+
+Protocolo y trama
+
+Un protocolo establece las reglas que deben seguir los dispositivos para comunicarse, como los cables utilizados, la velocidad y el orden de transmisión de los bits.
+
+Una trama es el conjunto de bits que se envía por el medio de comunicación. Puede contener información de control y datos.
+
+Transmisor, receptor y buffer
+
+El transmisor (TX) es el pin o dispositivo encargado de enviar información, mientras que el receptor (RX) es el encargado de recibirla.
+
+El buffer es una pequeña memoria temporal donde se almacenan los bytes recibidos hasta que el programa los procesa.
+
+El reloj: comunicación síncrona y asíncrona
+
+La comunicación síncrona utiliza una señal de reloj que indica cuándo deben leerse los bits. Cada pulso permite coordinar la transmisión entre los dispositivos. Algunos ejemplos son I2C y SPI.
+
+La comunicación asíncrona no utiliza un cable de reloj. Los dispositivos acuerdan previamente una velocidad de comunicación para transmitir y recibir los datos. UART es un ejemplo de este tipo de comunicación.
+
+Baudios y tiempo de bit
+
+Los baudios representan la cantidad de símbolos transmitidos por segundo. En las comunicaciones digitales utilizadas en clase, se relacionan con la cantidad de bits enviados por segundo.
+
+El tiempo que dura cada bit se calcula mediante la siguiente fórmula:
+
+Tiempo de bit = 1 / baudios
+
+A 9600 baudios, cada bit dura aproximadamente 104 microsegundos. A 115200 baudios, cada bit dura aproximadamente 8,7 microsegundos.
+
+Tipos de comunicación según el sentido de transmisión
+
+- Simplex: la información viaja en un solo sentido. Un ejemplo es la radio comercial.
+- Half-duplex: permite transmitir en ambos sentidos, pero por turnos. Un ejemplo es el walkie-talkie.
+- Full-duplex: permite transmitir y recibir información al mismo tiempo. UART y SPI utilizan este tipo de comunicación.
+
+Punto a punto, bus y direcciones
+
+La comunicación punto a punto conecta directamente dos dispositivos para intercambiar información.
+
+Un bus permite conectar varios dispositivos utilizando líneas compartidas. En este tipo de comunicación puede existir un maestro, que inicia y dirige la comunicación, y varios esclavos o periféricos, que responden cuando reciben una solicitud.
+
+Las direcciones permiten identificar a cada dispositivo conectado al bus para que el maestro pueda seleccionar con cuál desea comunicarse.
+
+Las tres interfaces de comunicación
+
+UART
+
+Utiliza dos líneas principales, TX y RX. No necesita una señal de reloj y normalmente permite la comunicación entre dos dispositivos.
+
+I2C
+
+Utiliza dos líneas principales, SDA para los datos y SCL para el reloj. Permite conectar varios dispositivos mediante direcciones.
+
+SPI
+
+Utiliza señales de reloj, transmisión, recepción y selección del dispositivo. Es una interfaz síncrona que permite alcanzar velocidades elevadas.
+
+UART: comunicación serial asíncrona
+
+UART significa Universal Asynchronous Receiver-Transmitter (receptor-transmisor asíncrono universal). Es una interfaz utilizada para transmitir y recibir información sin necesidad de una señal de reloj compartida.
+
+En el ESP32 se utiliza, por ejemplo, mediante la instrucción Serial.begin(115200), que configura la velocidad de comunicación para el Monitor Serie.
+
+Funcionamiento de UART
+
+Para comunicarse mediante UART, los dispositivos deben configurar la misma velocidad de transmisión. Cuando no se envían datos, la línea permanece en estado alto (1).
+
+La transmisión comienza cuando la señal cambia a nivel bajo (0), indicando el inicio de una trama. A partir de ese momento, el receptor identifica los bits según el tiempo establecido.
+
+La trama 8N1
+
+Una configuración habitual de UART es 8N1, que significa:
+
+- 8: ocho bits de datos.
+- N: no utiliza bit de paridad.
+- 1: utiliza un bit de parada.
+
+La trama está formada por un bit de inicio, ocho bits de datos y un bit de parada. Por lo tanto, cada byte ocupa 10 bits durante la transmisión.
+
+Orden de transmisión de los bits
+
+UART transmite primero el bit menos significativo (LSB) y después continúa con los demás bits hasta llegar al más significativo (MSB).
+
+El valor de los bits no cambia, únicamente se modifica el orden en que se envían por la línea de comunicación.
+
+Tiempo de transmisión de un byte
+
+En una trama 8N1 se utilizan 10 bits para transmitir un byte: un bit de inicio, ocho bits de datos y un bit de parada.
+
+A 9600 baudios, cada bit dura aproximadamente 104 microsegundos. Por lo tanto, transmitir un byte requiere aproximadamente 1,04 milisegundos.
+
+Velocidad de transmisión
+
+La velocidad de comunicación influye directamente en el tiempo necesario para transmitir información.
+
+- A 9600 baudios, cada bit dura aproximadamente 104 microsegundos y se pueden transmitir alrededor de 960 bytes por segundo en configuración 8N1.
+- A 115200 baudios, cada bit dura aproximadamente 8,7 microsegundos y se pueden transmitir alrededor de 11520 bytes por segundo en configuración 8N1.
+
+Para calcular los bytes por segundo en esta configuración se utiliza:
+
+Bytes por segundo = baudios / 10
+
+¿Cómo recibe información UART sin utilizar un reloj?
+
+El receptor detecta el cambio de la señal al bit de inicio y espera medio tiempo de bit para ubicarse en el centro de la señal.
+
+Después, toma muestras de los bits utilizando el tiempo de bit establecido. Esto permite interpretar correctamente la información sin necesitar una línea de reloj compartida.
+
+Si los dispositivos utilizan velocidades diferentes, las muestras pueden ubicarse en posiciones incorrectas y producir caracteres que no corresponden a la información enviada.
+
+Puntos clave de la clase como resumen:
+- Los sistemas embebidos utilizan interfaces seriales para intercambiar información entre el ESP32 y otros dispositivos.
+- UART permite transmitir datos de forma asíncrona mediante las líneas TX y RX.
+- La configuración 8N1 utiliza 1 bit de inicio, 8 bits de datos y 1 bit de parada.
+- I2C utiliza las líneas SDA y SCL para conectar varios dispositivos mediante direcciones.
+- SPI es una interfaz síncrona que permite transmitir información a mayor velocidad utilizando líneas de datos, reloj y selección del dispositivo.
+
+DECLARACIÓN DE USO DE INTELIGENCIA ARTIFICIAL
+Yo, Darwin Correa, declaro que para la elaboración de estos apuntes utilicé DeepSeek como herramienta de inteligencia artificial y la aplicación Notta 
+para realizar la conversión de voz a texto a partir del material de clase. Posteriormente, utilicé la IA como apoyo para corregir errores de transcripción
+mejorar la redacción, organizar y mejorar los conceptos y explicaciones, aclarar definiciones
+y complementar la información con aspectos importantes que hacían falta. Finalmente, revisé el contenido para obtener unos apuntes más completos.
+
+
