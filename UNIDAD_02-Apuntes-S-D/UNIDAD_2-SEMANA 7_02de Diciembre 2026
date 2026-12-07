@@ -1,0 +1,266 @@
+Parte 3: Clase del ingeniero Sinche / Interfaces de comunicación serial
+Semana 7
+Fecha:02 de Diciembre  del 2026
+(Continuación de la dispoitivas)
+Tema:Interfaces de comunicación  serial: UART, I2C y SPI
+
+
+Conexión física: TX y RX se cruzan
+
+En la comunicación UART, el pin TX de un dispositivo se conecta al pin RX del otro. De igual manera, el RX de un dispositivo se conecta al TX del otro. Además, ambos dispositivos deben compartir una conexión GND y estar configurados a la misma velocidad de comunicación.
+
+TX de un dispositivo va al RX del otro.
+RX de un dispositivo va al TX del otro.
+GND debe ser común.
+Ambos dispositivos deben utilizar la misma velocidad de transmisión.
+
+Cuidado con los voltajes UART
+
+Es importante verificar los niveles de voltaje antes de conectar dispositivos, ya que una conexión incorrecta puede dañar los componentes.
+
+ESP32 trabaja con señales de 3,3 V. Un voltaje superior puede dañar sus pines.
+Arduino UNO utiliza señales de 5 V. Para conectar su TX al RX del ESP32 se necesita un divisor de voltaje o un conversor de nivel.
+RS-232 utiliza voltajes aproximados de más o menos 3 a 15 V y tiene la lógica invertida. No debe conectarse directamente al ESP32.
+
+Una placa dañada por una conexión incorrecta puede convertirse en basura electrónica o e-waste.
+
+Los tres UART del ESP32
+
+El ESP32 dispone de tres controladores UART que permiten realizar diferentes comunicaciones.
+
+UART0 se utiliza mediante Serial, normalmente para el Monitor Serie y la carga del programa. Sus pines habituales son GPIO1 TX y GPIO3 RX.
+UART1 se utiliza mediante Serial1. Es necesario indicar los pines al iniciar, porque los pines predeterminados GPIO9 y GPIO10 están relacionados con la memoria flash.
+UART2 se utiliza mediante Serial2. Sus pines habituales son GPIO16 RX2 y GPIO17 TX2, por lo que resulta cómodo para las prácticas.
+
+El periférico UART es un bloque de hardware que se encarga de formar las tramas, controlar el tiempo de cada bit y almacenar los bytes recibidos en un buffer, sin ocupar constantemente a la CPU.
+
+USB no es UART
+
+Aunque el Monitor Serie permite comunicarse con el ESP32 desde una computadora, USB y UART son protocolos diferentes.
+
+La comunicación entre la PC y la placa se realiza mediante USB. Dentro de la placa, un conversor como CP2102 o CH340 transforma la comunicación USB en UART para que el ESP32 pueda recibir y transmitir datos mediante UART0.
+
+Por lo tanto, el Monitor Serie utiliza UART del lado del ESP32, mientras que entre la computadora y la placa se utiliza USB.
+
+I2C: dos cables para muchos dispositivos
+
+I2C es una interfaz de comunicación serial que permite conectar varios dispositivos utilizando únicamente dos líneas compartidas: SDA y SCL.
+
+Su funcionamiento se basa en un dispositivo maestro que controla la comunicación y varios dispositivos esclavos que responden cuando son llamados mediante su dirección.
+
+Funcionamiento de I2C
+
+La comunicación I2C puede entenderse mediante tres acciones principales.
+
+El maestro marca el ritmo: genera la señal de reloj mediante el cable SCL.
+Llama por número: utiliza una dirección para seleccionar al dispositivo con el que desea comunicarse.
+Confirma la recepción: el dispositivo receptor responde mediante una señal ACK para indicar que recibió los datos.
+
+Todos los dispositivos comparten los mismos dos cables, además de una conexión GND común.
+
+Los dos cables compartidos: SDA y SCL
+
+I2C utiliza dos líneas principales.
+
+SDA es la línea encargada de transmitir los datos.
+SCL es la línea encargada de transmitir la señal de reloj.
+
+Varios dispositivos pueden conectarse al mismo bus, como una pantalla LCD con dirección 0x27, un sensor con dirección 0x76 y un reloj RTC con dirección 0x68.
+
+Cada dispositivo se identifica mediante una dirección, lo que permite que el maestro seleccione con cuál desea comunicarse.
+
+Drenaje abierto y resistencia pull-up
+
+En I2C, las líneas SDA y SCL utilizan un sistema de drenaje abierto. Esto significa que los dispositivos no pueden colocar directamente un nivel alto de 3,3 V, sino que pueden llevar la línea a 0 V o dejarla libre.
+
+Para mantener la línea en nivel alto se utilizan resistencias pull-up, generalmente de 4,7 kΩ a 10 kΩ.
+
+Cuando todos los dispositivos liberan la línea, la resistencia pull-up la lleva al nivel alto. Este sistema permite que varios dispositivos compartan el bus sin provocar un cortocircuito cuando intentan comunicarse al mismo tiempo.
+
+Una conversación I2C paso a paso
+
+La comunicación I2C sigue una secuencia definida.
+
+START: el maestro indica que comienza una comunicación.
+Dirección y R/W: indica el dispositivo al que se dirige y si desea escribir 0 o leer 1.
+ACK: el dispositivo seleccionado confirma que está presente.
+Dato: se transmite un byte de 8 bits, comenzando por el bit más significativo MSB.
+ACK: el receptor confirma la recepción del byte.
+STOP: el maestro indica que terminó la comunicación.
+
+La regla del reloj I2C
+
+La transmisión de datos depende de la relación entre las señales SDA y SCL.
+
+SDA cambia de estado mientras SCL está en nivel bajo.
+SDA se lee mientras SCL está en nivel alto.
+START y STOP son excepciones, porque SDA cambia mientras SCL está en nivel alto.
+
+Esta regla permite diferenciar las señales de inicio y finalización de los datos transmitidos.
+
+ACK y NACK: confirmación de recepción
+
+En I2C, cada byte transmitido necesita un noveno pulso de reloj para indicar si los datos fueron recibidos.
+
+ACK: el dispositivo receptor coloca SDA en 0 durante el noveno pulso. Significa que recibió correctamente el dato.
+NACK: ningún dispositivo coloca SDA en 0, por lo que la resistencia pull-up mantiene la línea en 1. Puede indicar que ningún dispositivo respondió o que el receptor ya no desea recibir más datos.
+
+Por esta razón, cada byte ocupa 9 bits en el cable: 8 bits de datos y 1 bit de confirmación.
+
+Direcciones y velocidades I2C
+
+I2C utiliza direcciones de 7 bits, lo que permite 128 combinaciones, aunque algunas están reservadas. Por ello, existen aproximadamente 112 direcciones útiles.
+
+Las velocidades principales son 100 kHz en modo estándar, suficiente para dispositivos como una pantalla LCD, y 400 kHz en modo rápido.
+
+Las direcciones se representan en hexadecimal. Por ejemplo, los adaptadores de las pantallas LCD suelen utilizar 0x27 con PCF8574 o 0x3F con PCF8574A.
+
+Dos dispositivos con la misma dirección pueden generar conflictos en el bus. Algunos módulos permiten modificarla mediante puentes de soldadura A0, A1 y A2.
+
+UART frente a I2C
+
+UART e I2C presentan diferencias importantes en su funcionamiento.
+
+UART transmite primero el bit menos significativo LSB, mientras que I2C transmite primero el más significativo MSB.
+UART utiliza bits de inicio y parada; I2C utiliza señales START, STOP y confirmación ACK.
+UART no utiliza direcciones para seleccionar dispositivos, mientras que I2C identifica cada dispositivo mediante una dirección.
+UART no confirma la recepción de cada byte, mientras que I2C utiliza ACK.
+En UART los cables TX y RX se cruzan; en I2C se conectan SDA con SDA y SCL con SCL.
+
+Su LCD por dentro: de serial a paralelo
+
+Una pantalla LCD con adaptador I2C utiliza dos componentes principales.
+
+PCF8574 recibe los datos mediante I2C y los convierte en señales paralelas a través de sus ocho pines de salida.
+HD44780 es el controlador interno de la pantalla LCD, encargado de gestionar la visualización de caracteres.
+
+El controlador HD44780 no utiliza directamente I2C, por lo que necesita varias líneas paralelas. El PCF8574 permite reducir las conexiones entre el ESP32 y la pantalla utilizando solamente dos cables de comunicación.
+
+El potenciómetro azul del adaptador sirve para ajustar el contraste de la pantalla, no para controlar la comunicación.
+
+I2C en el ESP32
+
+En el ESP32 DevKit V1, los pines predeterminados para la comunicación I2C son GPIO21 para SDA y GPIO22 para SCL.
+
+El ESP32 dispone de dos controladores I2C de hardware. En Arduino se utiliza el objeto Wire, que forma parte de las librerías del core del ESP32.
+
+Los pines pueden modificarse al iniciar el bus. Además, es recomendable utilizar cables cortos, porque la longitud de las conexiones y los dispositivos conectados aumentan la capacitancia del bus. El estándar admite hasta 400 pF.
+
+SPI: velocidad con cuatro cables
+
+SPI es una interfaz de comunicación serial utilizada cuando se necesita transmitir información a mayor velocidad.
+
+A diferencia de I2C, utiliza líneas independientes para enviar y recibir datos, una señal de reloj y una línea de selección para cada dispositivo esclavo.
+
+Funcionamiento de SPI
+
+La comunicación SPI funciona mediante dos acciones principales.
+
+Selección del dispositivo: el maestro activa la línea CS del esclavo con el que desea comunicarse, colocándola en nivel bajo de 0 V.
+Intercambio de datos: con cada pulso del reloj, el maestro y el esclavo transmiten y reciben un bit al mismo tiempo.
+
+No necesita direcciones ni confirmaciones ACK, porque el dispositivo se selecciona mediante su propia línea CS.
+
+Los cuatro cables de SPI
+
+SPI utiliza cuatro señales principales.
+
+SCK es la señal de reloj generada por el maestro.
+MOSI significa Master Out, Slave In y transmite datos desde el maestro hacia el esclavo.
+MISO significa Master In, Slave Out y transmite datos desde el esclavo hacia el maestro.
+CS o SS significa Chip Select y selecciona el dispositivo esclavo con el que se realizará la comunicación.
+
+En algunas hojas de datos también aparecen los nombres COPI y CIPO, que representan las mismas funciones que MOSI y MISO.
+
+Varios dispositivos esclavos en SPI
+
+Cuando se conectan varios dispositivos mediante SPI, las líneas SCK, MOSI y MISO pueden compartirse. Sin embargo, cada esclavo necesita una línea CS independiente.
+
+Por ejemplo, un ESP32 puede comunicarse con una tarjeta SD, una pantalla TFT y una memoria utilizando tres líneas compartidas y tres líneas de selección.
+
+La principal desventaja es que, al aumentar la cantidad de dispositivos, también aumenta el número de pines necesarios.
+
+Funcionamiento interno: registros de desplazamiento
+
+SPI utiliza registros de desplazamiento para intercambiar información entre el maestro y el esclavo.
+
+Cada registro contiene una secuencia de bits que avanza una posición con cada pulso del reloj. Después de ocho pulsos, ambos dispositivos han intercambiado el contenido de sus registros.
+
+Este mecanismo permite transmitir y recibir información simultáneamente.
+
+Consecuencias del intercambio SPI
+
+SPI presenta tres características importantes.
+
+Full-duplex real: el maestro y el esclavo pueden enviar y recibir información al mismo tiempo.
+Para leer, hay que enviar: si el maestro solamente desea recibir datos, debe transmitir un byte de relleno, como 0x00 o 0xFF, para generar los pulsos de reloj.
+MSB primero: normalmente transmite primero el bit más significativo, aunque puede configurarse de otra manera.
+
+SPI no utiliza bits de inicio ni de parada. La comunicación comienza cuando CS baja y termina cuando CS vuelve a subir.
+
+Los cuatro modos de SPI
+
+SPI dispone de cuatro modos de funcionamiento que dependen de dos parámetros.
+
+CPOL determina el nivel del reloj cuando está en reposo, que puede ser 0 o 1.
+CPHA determina en qué flanco del reloj se leen los datos, en el primero o en el segundo.
+
+Los cuatro modos son modo 0 con CPOL 0 y CPHA 0, que es uno de los más comunes, modo 1 con CPOL 0 y CPHA 1, modo 2 con CPOL 1 y CPHA 0, y modo 3 con CPOL 1 y CPHA 1.
+
+El modo correcto depende de las características del dispositivo esclavo y debe consultarse en su hoja de datos. Si se configura incorrectamente, los datos pueden recibirse desplazados o de forma incorrecta.
+
+Lo que SPI no tiene y lo que gana
+
+SPI no utiliza direcciones, porque selecciona los dispositivos mediante la línea CS. Tampoco utiliza ACK para confirmar si el esclavo existe o recibió los datos, ni necesita señales START y STOP, ya que la selección CS delimita la comunicación.
+
+A cambio, permite alcanzar velocidades de decenas de MHz, superiores a las velocidades habituales de I2C, que son de 100 a 400 kHz.
+
+Por esta razón, SPI se utiliza en dispositivos que necesitan transmitir grandes cantidades de información, como tarjetas SD, memorias y pantallas TFT a color.
+
+SPI en el ESP32
+
+El ESP32 dispone de varios controladores SPI.
+
+SPI0 y SPI1 están relacionados con la memoria flash interna y utilizan los GPIO6 al GPIO11, por lo que estos pines no deben utilizarse para conexiones externas.
+SPI2, también llamado HSPI, es un controlador disponible para otros dispositivos.
+SPI3, también llamado VSPI, es un controlador disponible y utilizado por defecto por el objeto SPI de Arduino.
+
+Los pines predeterminados de SPI VSPI en el ESP32 DevKit V1 son GPIO18 para SCK, GPIO19 para MISO, GPIO23 para MOSI y GPIO5 para CS.
+
+En SPI las conexiones no se cruzan: MOSI se conecta con MOSI y MISO con MISO.
+
+Comparación final: UART, I2C y SPI
+
+Las tres interfaces permiten comunicar el ESP32 con otros dispositivos, pero presentan diferencias en sus conexiones y funcionamiento.
+
+UART utiliza dos cables de comunicación, no necesita reloj y funciona principalmente entre dos dispositivos. Sus cables TX y RX se cruzan.
+I2C utiliza dos cables compartidos, SDA y SCL, necesita reloj y permite conectar varios dispositivos mediante direcciones. Utiliza ACK para confirmar la recepción.
+SPI utiliza tres líneas compartidas y una línea CS por cada esclavo. Necesita reloj, permite transmitir y recibir simultáneamente y alcanza velocidades de varios MHz.
+
+En cuanto al orden de transmisión, UART utiliza LSB primero, mientras que I2C y SPI utilizan normalmente MSB primero.
+
+Cuál interfaz elegir
+
+La selección de la interfaz depende de la cantidad de dispositivos, la velocidad requerida y los pines disponibles.
+
+UART se utiliza cuando dos equipos necesitan comunicarse directamente. Algunos ejemplos son una computadora, un módulo GPS, un módulo GSM u otro microcontrolador.
+I2C es conveniente cuando se conectan varios dispositivos que no requieren velocidades elevadas y se desea ahorrar pines. Se utiliza con sensores, pantallas LCD con adaptador, relojes RTC y memorias EEPROM.
+SPI se utiliza cuando se necesita mayor velocidad de comunicación. Algunos ejemplos son tarjetas SD, pantallas TFT a color, memorias flash y lectores RFID.
+
+
+Analogía al final de la clase  y selección de interfaz para el proyecto de huella dactilar 6to ciclo.
+Se concluyó que I2C y SPI serían las más adecuadas de acuerdo con las características del proyecto y la rapidez que buscamos.
+
+Puntos clave
+
+-UART es asíncrona, punto a punto, cruza TX y RX, comparte GND y exige cuidar los voltajes entre 3,3 V y 5 V.
+-I2C usa solo SDA y SCL con pull-ups, direcciones de 7 bits, START, STOP y ACK, lo que permite varios dispositivos y ahorra pines.
+-SPI es la más rápida por sus líneas SCK, MOSI, MISO y CS por esclavo, con full duplex real y cuatro modos, ideal para SD, memorias y TFT.
+-La elección depende de dispositivos, velocidad y pines, y para el proyecto de huella dactilar se concluyó que I2C y SPI son las más adecuadas por sus características y la rapidez buscada.
+
+DECLARACIÓN DE USO DE INTELIGENCIA ARTIFICIAL
+
+Yo, Darwin Correa, declaro que para la elaboración de estos apuntes utilicé DeepSeek como herramienta de inteligencia artificial y la aplicación Notta 
+para realizar la conversión de voz a texto a partir del material de clase. Posteriormente, utilicé la IA como apoyo para corregir errores de transcripción, 
+mejorar la redacción, organizar y mejorar los conceptos y explicaciones, aclarar definiciones y complementar la información con aspectos importantes que hacían falta.
+Finalmente, revisé el contenido para obtener unos apuntes más completos.
